@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#4169e1">
+  <meta name="description" content="NEXORA is your friendly AI friend for coding and debugging.">
+  <title>NEXORA | Your AI Coding Friend</title>
+  <link rel="icon" href="https://res.cloudinary.com/dqqyvozdw/image/upload/v1795887197/uilqhtzu9yinz6s1s6au.avif">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+  <style>
+    :root {
+      /* Change --primary to recolor the accents */
+      --primary: #4169e1;
+      --primary-dark: color-mix(in srgb, var(--primary) 78%, #000);
+      --primary-soft: color-mix(in srgb, var(--primary) 11%, #fff);
+      --primary-border: color-mix(in srgb, var(--primary) 24%, #fff);
+      --bg: color-mix(in srgb, var(--primary) 2%, #fbf8f1);
+      --sidebar: color-mix(in srgb, var(--primary) 5%, #f6f2e9);
+      --card: #fffefb;
+      --text: #1c2333;
+      --muted: #667085;
+      --border: #e7e2d6;
+      --code-bg: #0f172a;
+      --code-head: #1e293b;
+      --code-text: #e2e8f0;
+      --danger: #b42318;
+      --topbar-h: 68px;
+      --sidebar-w: 270px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    button, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; background: none; }
+    button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+    /* Avatar with letter fallback */
+    .avatar {
+      position: relative;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+    }
+    .avatar img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: var(--card);
+    }
+    .avatar.top { width: 44px; height: 44px; font-size: 20px; }
+    .avatar.big {
+      width: 112px; height: 112px; font-size: 48px;
+      border: 4px solid var(--card);
+      box-shadow: 0 12px 35px color-mix(in srgb, var(--primary) 30%, transparent);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed;
+      top: 0; bottom: 0; left: 0;
+      z-index: 30;
+      width: var(--sidebar-w);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 14px;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+    }
+    .new-chat {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 11px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+    .new-chat:hover { background: var(--primary-dark); }
+    .history-title {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .06em;
+    }
+    #chatList { flex: 1; overflow-y: auto; list-style: none; }
+    .chat-item {
+      display: flex;
+      align-items: center;
+      border-radius: 10px;
+      margin-bottom: 3px;
+    }
+    .chat-item:hover, .chat-item.active { background: var(--primary-soft); }
+    .chat-open {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 10px;
+      text-align: left;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-delete { padding: 9px 11px; color: var(--muted); font-size: 13px; }
+    .chat-delete:hover { color: var(--danger); }
+    .empty-history { font-size: 13px; color: var(--muted); padding: 6px 2px; }
+    .overlay { display: none; }
+
+    /* Main layout */
+    .main {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      margin-left: var(--sidebar-w);
+      padding-top: var(--topbar-h);
+    }
+    .topbar {
+      position: fixed;
+      top: 0; right: 0; left: var(--sidebar-w);
+      z-index: 20;
+      height: var(--topbar-h);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 18px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar h1 { font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: .02em; }
+    .status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+    .status::before {
+      content: ""; width: 8px; height: 8px; border-radius: 50%; background: #16a34a;
+    }
+    .menu-btn { display: none; width: 40px; height: 40px; border-radius: 10px; font-size: 18px; }
+
+    #scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+    .container { width: 100%; max-width: 800px; margin: 0 auto; padding: 0 18px; }
+
+    /* Welcome screen */
+    #welcome { text-align: center; padding-top: 6vh; padding-bottom: 24px; }
+    #welcome .avatar { margin: 0 auto 18px; }
+    #welcome h2 { font-size: 28px; font-weight: 800; line-height: 1.3; }
+    #welcome > p { color: var(--muted); margin-top: 6px; }
+    .suggestions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 28px;
+      text-align: left;
+    }
+    .suggestion {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 15px;
+      text-align: left;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      transition: border-color .2s, transform .2s;
+    }
+    .suggestion:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .suggestion i { color: var(--primary); font-size: 18px; margin-top: 4px; width: 22px; }
+    .suggestion strong { display: block; font-size: 14px; }
+    .suggestion span { display: block; font-size: 13px; color: var(--muted); line-height: 1.4; }
+
+    /* Messages */
+    #messages { padding-top: 22px; padding-bottom: 12px; }
+    .msg { display: flex; gap: 12px; margin-bottom: 22px; }
+    .msg.user { justify-content: flex-end; }
+    .user .bubble {
+      max-width: 82%;
+      padding: 11px 16px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      border-radius: 18px 18px 4px 18px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .ai-body { flex: 1; min-width: 0; }
+    .content {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 4px 18px 18px 18px;
+      padding: 13px 16px;
+      overflow-wrap: anywhere;
+    }
+    .content > * + * { margin-top: 10px; }
+    .content h2, .content h3, .content h4 { line-height: 1.35; }
+    .content h2 { font-size: 20px; }
+    .content h3 { font-size: 18px; }
+    .content h4 { font-size: 16px; }
+    .content ul, .content ol { padding-left: 22px; }
+    .content li + li { margin-top: 4px; }
+    .content li.sub { margin-left: 20px; list-style: circle; }
+    .content a { color: var(--primary); }
+    .content :not(pre) > code {
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: .88em;
+    }
+    code { font-family: ui-monospace, SFMono-Regular, Consolas, Menlo, monospace; }
+    .code-block { border-radius: 12px; overflow: hidden; background: var(--code-bg); }
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 14px;
+      background: var(--code-head);
+      color: #aab6ca;
+      font-size: 12px;
+    }
+    .copy-code { color: #dbe4f3; font-size: 12px; padding: 3px 4px; }
+    .code-block pre {
+      overflow-x: auto;
+      padding: 14px;
+      color: var(--code-text);
+      font-size: 13.5px;
+      line-height: 1.6;
+      overflow-wrap: normal;
+    }
+
+    /* Action bar */
+    .actions { display: flex; align-items: center; gap: 4px; margin-top: 5px; }
+    .action {
+      min-width: 32px; height: 32px;
+      padding: 0 8px;
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .action:hover, .action.active { background: var(--primary-soft); color: var(--primary); }
+    .copied { font-size: 12px; }
+    .time { font-size: 12px; color: var(--muted); margin: 0 6px; }
+
+    /* Typing and errors */
+    .typing { display: inline-flex; gap: 5px; padding: 17px 18px; }
+    .typing span {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--primary);
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .typing span:nth-child(2) { animation-delay: .15s; }
+    .typing span:nth-child(3) { animation-delay: .3s; }
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: .4; }
+      30% { transform: translateY(-5px); opacity: 1; }
+    }
+    .error-box {
+      padding: 12px 16px;
+      background: #fff1f0;
+      border: 1px solid #fecdca;
+      border-radius: 12px;
+      color: var(--danger);
+      font-size: 14px;
+    }
+    .retry { display: block; margin-top: 7px; color: var(--primary); font-weight: 600; }
+
+    /* Composer */
+    .composer-wrap { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    .composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 8px 8px 8px 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      box-shadow: 0 6px 24px rgba(28, 35, 51, .07);
+    }
+    .composer:focus-within { border-color: var(--primary); }
+    #input {
+      flex: 1;
+      min-width: 0;
+      max-height: 180px;
+      padding: 7px 0;
+      border: 0;
+      outline: 0;
+      resize: none;
+      background: transparent;
+      font-size: 16px;
+      line-height: 24px;
+    }
+    #send {
+      flex-shrink: 0;
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+    }
+    #send:hover:not(:disabled) { background: var(--primary-dark); }
+    #send:disabled { opacity: .35; cursor: default; }
+    .note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .note.warn { color: var(--danger); }
+    [hidden] { display: none !important; }
+
+    /* Mobile */
+    @media (max-width: 768px) {
+      .sidebar {
+        width: min(var(--sidebar-w), 84vw);
+        transform: translateX(-100%);
+        visibility: hidden;
+        transition: transform .25s, visibility .25s;
+      }
+      body.menu-open .sidebar { transform: translateX(0); visibility: visible; }
+      body.menu-open .overlay {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 25;
+        background: rgba(15, 23, 42, .45);
+      }
+      .main { margin-left: 0; }
+      .topbar { left: 0; padding: 0 10px; }
+      .menu-btn { display: block; }
+      .container { padding: 0 12px; }
+      .msg { gap: 8px; }
+      .msg .avatar { width: 30px; height: 30px; font-size: 13px; }
+      .content { padding: 11px 13px; }
+      .user .bubble { max-width: 88%; }
+      #welcome { padding-top: 24px; }
+      #welcome h2 { font-size: 22px; }
+      .avatar.big { width: 90px; height: 90px; }
+    }
+    @media (max-width: 460px) {
+      .suggestions { grid-template-columns: 1fr; gap: 9px; margin-top: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar" id="sidebar">
+    <button class="new-chat" id="newChat" type="button">
+      <i class="fa-solid fa-plus"></i> New chat
+    </button>
+    <div class="history-title">Recent chats</div>
+    <ul id="chatList"></ul>
+  </aside>
+  <div class="overlay" id="overlay"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+      <span class="avatar top" data-avatar>N</span>
+      <div>
+        <h1>NEXORA</h1>
+        <div class="status">Online</div>
+      </div>
+    </header>
+
+    <div id="scroll">
+      <section class="container" id="welcome">
+        <span class="avatar big" data-avatar>N</span>
+        <h2>Hi, I'm NEXORA! 👋</h2>
+        <p>Your friendly AI friend for learning to code and squashing bugs.</p>
+
+        <div class="suggestions">
+          <button class="suggestion" type="button" data-prompt="Help me debug my code. Tell me what details you need from me.">
+            <i class="fa-solid fa-bug"></i>
+            <span><strong>Debug my code</strong><span>Find and fix what's going wrong</span></span>
+          </button>
+          <button class="suggestion" type="button" data-prompt="Explain JavaScript functions to me like a beginner, with a simple example.">
+            <i class="fa-solid fa-lightbulb"></i>
+            <span><strong>Explain a concept</strong><span>Learn JavaScript functions simply</span></span>
+          </button>
+          <button class="suggestion" type="button" data-prompt="Give me a beginner-friendly coding challenge. Don't show the solution until I try it.">
+            <i class="fa-solid fa-code"></i>
+            <span><strong>Practice challenge</strong><span>Sharpen your skills step by step</span></span>
+          </button>
+          <button class="suggestion" type="button" data-prompt="I'm feeling a bit stuck with learning to code. Can we chat and make a simple study plan?">
+            <i class="fa-solid fa-face-smile"></i>
+            <span><strong>Chat with a friend</strong><span>Get motivated and plan your study</span></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="container" id="messages" aria-live="polite"></section>
+    </div>
+
+    <div class="composer-wrap">
+      <div class="container">
+        <form class="composer" id="form">
+          <textarea id="input" rows="1" placeholder="Message NEXORA..." aria-label="Message NEXORA"></textarea>
+          <button id="send" type="submit" aria-label="Send message" disabled>
+            <i class="fa-solid fa-arrow-up"></i>
+          </button>
+        </form>
+        <p class="note" id="note">NEXORA can make mistakes.</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
